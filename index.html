@@ -400,7 +400,14 @@
 
     <script>
         const webhookUrl = 'https://ruturajw.app.n8n.cloud/webhook/294dfe7e-b966-46ab-b36b-39fc0b20b13a';
-        const sessionId = 'clifford-' + Date.now();
+        
+        // Changed from const to let so we can regenerate on clear
+        let sessionId = generateSessionId();
+
+        // Generate a unique session ID
+        function generateSessionId() {
+            return 'clifford-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
+        }
 
         function sendSuggestion(text) {
             document.getElementById('messageInput').value = text;
@@ -409,6 +416,10 @@
 
         function clearChat() {
             if (confirm('Start a new conversation with Clifford?')) {
+                // Generate NEW session ID for fresh conversation memory
+                sessionId = generateSessionId();
+                console.log('New session started:', sessionId);
+                
                 const messagesContainer = document.getElementById('chatMessages');
                 // Clear all messages except welcome
                 const messages = messagesContainer.querySelectorAll('.message');
@@ -483,7 +494,9 @@
             showTypingIndicator();
             
             try {
-                // Send simple format that n8n chat expects
+                // Log for debugging
+                console.log('Sending message with sessionId:', sessionId);
+                
                 const response = await fetch(webhookUrl, {
                     method: 'POST',
                     headers: {
@@ -499,7 +512,6 @@
                 hideTypingIndicator();
                 
                 if (!response.ok) {
-                    // Try to parse error message
                     const errorText = await response.text();
                     console.error('Response error:', errorText);
                     throw new Error(`Server error: ${response.status}`);
@@ -518,7 +530,6 @@
                 hideTypingIndicator();
                 console.error('Error:', error);
                 
-                // More user-friendly error message
                 let errorMessage = 'Sorry, I\'m having trouble connecting. ';
                 if (error.message.includes('500')) {
                     errorMessage += 'The server is experiencing issues. Please try again in a moment.';
@@ -530,7 +541,6 @@
                 
                 addMessage(errorMessage, false);
             } finally {
-                // Re-enable input
                 input.disabled = false;
                 sendButton.disabled = false;
                 input.focus();
@@ -548,6 +558,7 @@
         // Focus input on load
         window.addEventListener('load', function() {
             document.getElementById('messageInput').focus();
+            console.log('Chat initialized with sessionId:', sessionId);
         });
     </script>
 </body>
